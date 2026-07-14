@@ -1,0 +1,81 @@
+version: '3.8'
+
+services:
+  # Backend API Service
+  backend:
+    build:
+      context: .
+      dockerfile: backend.Dockerfile
+    container_name: phishing-shield-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=sqlite:///./phishing_detector.db
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - ./backend/models:/app/backend/models
+      - ./phishing_detector.db:/app/phishing_detector.db
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    depends_on:
+      - db
+    networks:
+      - phishing-shield-network
+
+  # Frontend Service
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: phishing-shield-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - VITE_API_URL=http://localhost:8000
+    depends_on:
+      - backend
+    networks:
+      - phishing-shield-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  # Database Service (optional, using SQLite)
+  db:
+    image: alpine:latest
+    container_name: phishing-shield-db
+    volumes:
+      - ./db_data:/data
+    networks:
+      - phishing-shield-network
+
+  # Nginx Reverse Proxy (optional)
+  nginx:
+    image: nginx:alpine
+    container_name: phishing-shield-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - backend
+      - frontend
+    networks:
+      - phishing-shield-network
+    profiles:
+      - production
+
+networks:
+  phishing-shield-network:
+    driver: bridge
+
+volumes:
+  db_data:

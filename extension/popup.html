@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    body { font-family: system-ui; width: 250px; padding: 15px; margin: 0; }
+    h2 { margin: 0 0 10px; font-size: 16px; }
+    #score { font-size: 32px; font-weight: bold; text-align: center; margin: 10px 0; }
+    .phishing { color: #A32D2D; }
+    .suspicious { color: #D97706; }
+    .safe { color: #3B6D11; }
+  </style>
+</head>
+<body>
+  <h2>Phishing Shield</h2>
+  <div id="score">Scanning...</div>
+  <p id="verdict" style="text-align: center; text-transform: uppercase; font-weight: 600;"></p>
+  
+  <script>
+    chrome.tabs.query({active: true, currentWindow: true}, (tabs) => {
+      let url = tabs[0].url;
+      chrome.storage.local.get([url], (result) => {
+        const data = result[url];
+        if(data) {
+          document.getElementById('score').innerText = data.risk_score;
+          document.getElementById('score').className = data.verdict;
+          document.getElementById('verdict').innerText = data.verdict;
+        }
+      });
+    });
+  </script>
+</body>
+</html>

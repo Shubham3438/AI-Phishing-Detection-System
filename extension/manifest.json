@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Phishing Shield",
+  "version": "1.0",
+  "description": "AI-Powered Phishing Detection Extension",
+  "permissions": ["activeTab", "storage", "tabs"],
+  "host_permissions": ["http://localhost:8000/api/*", "<all_urls>"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  }
+}

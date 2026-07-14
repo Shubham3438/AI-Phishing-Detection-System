@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Phishing Shield Enterprise AI",
+  "version": "1.0.0",
+  "description": "Intercepts and scans URLs in real-time using Explainable AI to protect users from phishing.",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "webNavigation",
+    "scripting"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  }
+}

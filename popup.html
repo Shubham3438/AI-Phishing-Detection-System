@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body { width: 320px; padding: 15px; font-family: system-ui, sans-serif; text-align: center; background-color: #f9fafb;}
+        h2 { margin-top: 0; color: #111827; }
+        .btn { padding: 12px; background: #2563eb; color: white; border: none; border-radius: 6px; cursor: pointer; width: 100%; font-size: 16px; font-weight: bold; transition: background 0.2s;}
+        .btn:hover { background: #1d4ed8; }
+        .result { margin-top: 15px; text-align: left; background: white; padding: 15px; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); display: none;}
+        .safe { color: #16a34a; font-size: 18px; font-weight: bold; border-bottom: 1px solid #e5e7eb; padding-bottom: 10px; margin-bottom: 10px;}
+        .danger { color: #dc2626; font-size: 18px; font-weight: bold; border-bottom: 1px solid #e5e7eb; padding-bottom: 10px; margin-bottom: 10px;}
+        .xai-list { font-size: 13px; color: #4b5563; }
+        .xai-list ul { padding-left: 20px; margin-top: 5px;}
+        .cached-badge { font-size: 10px; background: #fbbf24; color: #92400e; padding: 3px 6px; border-radius: 10px; margin-left: 5px; vertical-align: middle;}
+    </style>
+</head>
+<body>
+    <h2>🛡️ Phishing Shield</h2>
+    <button id="scan-btn" class="btn">Scan Current Page</button>
+    <div id="result-box" class="result"></div>
+
+    <script>
+        document.getElementById("scan-btn").addEventListener("click", async () => {
+            const btn = document.getElementById("scan-btn");
+            const resultBox = document.getElementById("result-box");
+            btn.innerText = "Analyzing AI Models...";
+            resultBox.style.display = "block";
+            resultBox.innerHTML = "<p style='text-align:center'>⏳ Scanning...</p>";
+            
+            let [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+            
+            try {
+                const response = await fetch("http://localhost:8000/api/scan", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ url: tab.url })
+                });
+                const data = await response.json();
+                
+                let xaiHtml = "";
+                if (data.xai_top_phishing_factors && data.xai_top_phishing_factors.length > 0) {
+                    xaiHtml = `<div class="xai-list"><strong>Risk Variables (SHAP):</strong><ul>`;
+                    data.xai_top_phishing_factors.forEach(f => xaiHtml += `<li>${f.feature} (Impact: +${f.contribution})</li>`);
+                    xaiHtml += `</ul></div>`;
+                }
+
+                const cacheBadge = data.cached ? '<span class="cached-badge">⚡ Cached</span>' : '';
+                
+                resultBox.innerHTML = `
+                    <div class="${data.risk_score > 50 ? 'danger' : 'safe'}">
+                        ${data.verdict} ${cacheBadge}
+                    </div>
+                    <div style="font-size: 14px; margin-bottom: 10px;"><strong>Risk Score:</strong> ${data.risk_score}%</div>
+                    ${xaiHtml}
+                `;
+            } catch (err) {
+                resultBox.innerHTML = "<div class='danger'>Error: Backend API Unreachable</div>";
+            } finally {
+                btn.innerText = "Scan Current Page";
+            }
+        });
+    </script>
+</body>
+</html>
